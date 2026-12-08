@@ -2856,6 +2856,35 @@ AROS_UFH2(struct InputEvent *, IntuiInputHandler,
             }
             break;
 
+        case IECLASS_MENULIST:
+        case IECLASS_MENUHELP:
+            {
+                /* A program (e.g. MagicMenu) has submitted a menu selection
+                   or a menu help notification via IND_WRITEEVENT. Deliver
+                   it as the corresponding IDCMP message to the target
+                   window, the same way Intuition delivers its own menu
+                   selections (see case IECLASS_MENU above). */
+                struct Window *eventwin = (struct Window *)ie->ie_EventAddress;
+                ULONG idcmp = (ie->ie_Class == IECLASS_MENULIST) ? IDCMP_MENUPICK : IDCMP_MENUHELP;
+
+                if (eventwin)
+                {
+                    keep_event = FALSE;
+
+                    if (((struct IntWindow *)eventwin)->menulendwindow)
+                    {
+                        eventwin = ((struct IntWindow *)eventwin)->menulendwindow;
+                    }
+
+                    ih_fire_intuimessage((struct Window *)eventwin,
+                                 idcmp,
+                                 ie->ie_Code,
+                                 (struct Window *)ie->ie_EventAddress,
+                                 IntuitionBase);
+                }
+            }
+            break;
+
         case IECLASS_DISKINSERTED:
         case IECLASS_DISKREMOVED:
         case IECLASS_NEWPREFS:
